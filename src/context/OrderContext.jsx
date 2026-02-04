@@ -8,13 +8,19 @@ export const OrderProvider = ({ children }) => {
     return stored ? JSON.parse(stored) : [];
   });
 
-  /* ================= PERSIST ================= */
   useEffect(() => {
     localStorage.setItem("orders", JSON.stringify(orders));
   }, [orders]);
 
   /* ================= PLACE ORDER (BUYER) ================= */
   const placeOrder = (order) => {
+    const totalAmount =
+      typeof order.amount === "object"
+        ? Number(order.amount.total || 0)
+        : Number(order.amount || 0);
+
+    const now = new Date().toISOString();
+
     const newOrder = {
       id: Date.now(),
       buyerId: order.buyerId,
@@ -22,20 +28,24 @@ export const OrderProvider = ({ children }) => {
       buyerName: order.buyerName || "Customer",
       items: order.items || [],
       address: order.address || {},
-      amount: Number(order.amount) || 0,
-      status: "Placed",
-      placedDate: new Date().toISOString().split("T")[0],
+      amount: totalAmount,
+      amountBreakup: typeof order.amount === "object" ? order.amount : null,
+      status: "PLACED",
+      createdAt: now,
+      placedDate: now,
     };
 
     setOrders((prev) => [newOrder, ...prev]);
   };
 
-  /* ================= UPDATE STATUS (GENERIC) ================= */
+  /* ================= UPDATE STATUS (ADMIN) ================= */
   const updateOrderStatus = (orderId, status, extra = {}) => {
+    const normalizedStatus = status.toUpperCase();
+
     setOrders((prev) =>
       prev.map((o) =>
         o.id === orderId
-          ? { ...o, status, ...extra }
+          ? { ...o, status: normalizedStatus, ...extra }
           : o
       )
     );
@@ -53,6 +63,7 @@ export const OrderProvider = ({ children }) => {
         const sellerItems = order.items.filter(
           (item) => item.sellerId === sellerId
         );
+
         return sellerItems.length
           ? { ...order, items: sellerItems }
           : null;
@@ -66,7 +77,10 @@ export const OrderProvider = ({ children }) => {
       (sum, order) =>
         sum +
         order.items.reduce(
-          (s, i) => s + i.price * i.quantity,
+          (s, i) =>
+            i.status === "CANCELLED"
+              ? s
+              : s + Number(i.price) * Number(i.quantity || 1),
           0
         ),
       0
@@ -80,19 +94,34 @@ export const OrderProvider = ({ children }) => {
     status,
     extra = {}
   ) => {
+    const normalizedStatus = status.toUpperCase();
+
     setOrders((prev) =>
       prev.map((order) => {
         if (order.id !== orderId) return order;
 
+        const updatedItems = order.items.map((item) =>
+          item.sellerId === sellerId
+            ? { ...item, status: normalizedStatus }
+            : item
+        );
+
+        const allCancelled = updatedItems.every(
+          (i) => i.status === "CANCELLED"
+        );
+        const allDelivered = updatedItems.every(
+          (i) => i.status === "DELIVERED"
+        );
+
+        let orderStatus = order.status;
+        if (allCancelled) orderStatus = "CANCELLED";
+        else if (allDelivered) orderStatus = "DELIVERED";
+
         return {
           ...order,
-          status,
+          status: orderStatus,
+          items: updatedItems,
           ...extra,
-          items: order.items.map((item) =>
-  item.sellerId === sellerId
-    ? { ...item, status }
-    : item
-),
         };
       })
     );
@@ -100,8 +129,8 @@ export const OrderProvider = ({ children }) => {
 
   /* ================= SELLER CANCEL ================= */
   const cancelOrderBySeller = (orderId, sellerId) => {
-    updateSellerOrderStatus(orderId, sellerId, "Cancelled", {
-      cancelledDate: new Date().toISOString().split("T")[0],
+    updateSellerOrderStatus(orderId, sellerId, "CANCELLED", {
+      cancelledDate: new Date().toISOString(),
     });
   };
 

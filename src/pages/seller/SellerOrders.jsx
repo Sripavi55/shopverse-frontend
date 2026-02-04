@@ -18,7 +18,6 @@ export default function SellerOrders() {
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [search, setSearch] = useState("");
 
-  /* ================= SELLER ORDERS ================= */
   const sellerOrders = useMemo(() => {
     if (!sellerId) return [];
 
@@ -32,7 +31,6 @@ export default function SellerOrders() {
       .filter(Boolean);
   }, [orders, sellerId]);
 
-  /* ================= DERIVED ORDER STATUS ================= */
   const getOrderStatus = (order) => {
     if (order.items.every(i => i.status === "Cancelled"))
       return "Cancelled";
@@ -46,7 +44,7 @@ export default function SellerOrders() {
     return "Placed";
   };
 
-  /* ================= FILTER + SEARCH ================= */
+
   const filteredOrders = sellerOrders.filter(order => {
     const status = getOrderStatus(order);
     return statusFilter === "ALL" || status === statusFilter;
@@ -60,7 +58,6 @@ export default function SellerOrders() {
     );
   });
 
-  /* ================= METRICS ================= */
  const totalRevenue = searchedOrders.reduce(
   (sum, order) =>
     sum +
@@ -150,7 +147,6 @@ export default function SellerOrders() {
         />
       </div>
 
-      {/* ================= ORDERS ================= */}
       <div className="space-y-5">
         <AnimatePresence>
           {searchedOrders.map(order => {
@@ -161,12 +157,10 @@ export default function SellerOrders() {
   if (item.status !== "Delivered") return sum;
 
   const price = Number(item.price || 0);
-  const qty = Number(item.quantity || 1); // ✅ DEFAULT TO 1
+  const qty = Number(item.quantity || 1); 
 
   return sum + price * qty;
 }, 0);
-
-
 
             return (
               <motion.div
@@ -285,8 +279,6 @@ export default function SellerOrders() {
     </div>
   );
 }
-
-/* ================= HELPERS ================= */
 
 function StatusBadge({ status }) {
   const styles = {

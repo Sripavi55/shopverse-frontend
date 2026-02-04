@@ -1,15 +1,21 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import baseProducts from "../data/products";
+
 const ProductContext = createContext();
+
 export function ProductProvider({ children }) {
-  
+  /* ================= CORE PRODUCTS ================= */
+
   const [sellerProducts, setSellerProducts] = useState(() => {
     const saved = localStorage.getItem("products");
     return saved ? JSON.parse(saved) : [];
   });
+
   useEffect(() => {
     localStorage.setItem("products", JSON.stringify(sellerProducts));
   }, [sellerProducts]);
+
+  /* ================= META MAPS ================= */
 
   const [reviewsMap, setReviewsMap] = useState(() => {
     const saved = localStorage.getItem("productReviews");
@@ -47,28 +53,66 @@ export function ProductProvider({ children }) {
     localStorage.setItem("productStock", JSON.stringify(stockMap));
   }, [stockMap]);
 
-  const products = [...baseProducts, ...sellerProducts].map((p) => ({
-    ...p,
-    name: p.name || p.title || "Unnamed Product",
-    image:
-      p.image ||
-      p.img ||
-      p.thumbnail ||
-      "https://via.placeholder.com/80",
+  /* ================= NORMALIZED PRODUCTS ================= */
 
-    status: approvalMap[p.id] || p.status || "Pending",
-    reviews: reviewsMap[p.id] || [],
-    flagged: flagMap[p.id] || false,
-    stock: stockMap[p.id] ?? p.stock ?? 10,
-  }));
+  const products = [...baseProducts, ...sellerProducts].map((p) => {
+    const isSellerProduct = !!p.sellerId;
 
-  /* ================= ADMIN ACTIONS ================= */
+    return {
+      ...p,
+      id: p.id,
+
+      // ❌ no hardcode
+      sellerId: p.sellerId || null,
+
+      name: p.name || p.title || "Unnamed Product",
+      image:
+        p.image ||
+        p.img ||
+        p.thumbnail ||
+        "https://via.placeholder.com/150",
+
+      // ✅ REALTIME STATUS
+      status:
+        approvalMap[p.id] ??
+        p.status ??
+        (isSellerProduct ? "PENDING" : "APPROVED"),
+
+      reviews: reviewsMap[p.id] || [],
+      flagged: flagMap[p.id] || false,
+      stock: stockMap[p.id] ?? p.stock ?? 0,
+      isActive: p.isActive !== false,
+    };
+  });
+
+  /* ================= SELLER ================= */
+
+  const addProduct = (product) => {
+    setSellerProducts((prev) => [
+      ...prev,
+      {
+        ...product,
+        status: "PENDING", // realtime
+        sellerId: product.sellerId,
+        isActive: true,
+      },
+    ]);
+  };
+
+  const deleteProduct = (productId) => {
+    setSellerProducts((prev) =>
+      prev.filter((p) => p.id !== productId)
+    );
+  };
+
+  /* ================= ADMIN ================= */
+
   const approveProduct = (id) => {
-    setApprovalMap((prev) => ({ ...prev, [id]: "Approved" }));
+    setApprovalMap((prev) => ({ ...prev, [id]: "APPROVED" }));
   };
 
   const rejectProduct = (id) => {
-    setApprovalMap((prev) => ({ ...prev, [id]: "Rejected" }));
+    setApprovalMap((prev) => ({ ...prev, [id]: "REJECTED" }));
   };
 
   const flagProduct = (id) => {
@@ -79,52 +123,15 @@ export function ProductProvider({ children }) {
     setFlagMap((prev) => ({ ...prev, [id]: false }));
   };
 
-  /* ================= REVIEW ACTIONS ================= */
-  const addReview = (productId, review) => {
-    setReviewsMap((prev) => {
-      const productReviews = prev[productId] || [];
+  /* ================= STOCK ================= */
 
-      if (productReviews.some((r) => r.user === review.user)) {
-        return prev;
-      }
-
-      return {
-        ...prev,
-        [productId]: [
-          ...productReviews,
-          {
-            ...review,
-            id: Date.now(),
-            date: new Date().toLocaleDateString(),
-          },
-        ],
-      };
-    });
-  };
-
-  const editReview = (productId, reviewId, updated) => {
-    setReviewsMap((prev) => ({
-      ...prev,
-      [productId]: prev[productId].map((r) =>
-        r.id === reviewId ? { ...r, ...updated, edited: true } : r
-      ),
-    }));
-  };
-
-  const deleteReview = (productId, reviewId) => {
-    setReviewsMap((prev) => ({
-      ...prev,
-      [productId]: prev[productId].filter((r) => r.id !== reviewId),
-    }));
-  };
-
-  /* ================= STOCK HELPERS (USED BY SELLER & ORDERS) ================= */
   const reduceStock = (items) => {
     setStockMap((prev) => {
       const updated = { ...prev };
       items.forEach((item) => {
         updated[item.productId] =
-          (updated[item.productId] ?? item.stock ?? 10) - item.quantity;
+          (updated[item.productId] ?? item.stock ?? 0) -
+          item.quantity;
       });
       return updated;
     });
@@ -141,15 +148,18 @@ export function ProductProvider({ children }) {
     });
   };
 
-  /* ================= REAL-TIME SYNC (MULTI-TAB) ================= */
-  useEffect(() => {
-    const syncProducts = () => {
-      const saved = localStorage.getItem("products");
-      setSellerProducts(saved ? JSON.parse(saved) : []);
-    };
+  /* ================= REALTIME SYNC ================= */
 
-    window.addEventListener("storage", syncProducts);
-    return () => window.removeEventListener("storage", syncProducts);
+  useEffect(() => {
+    const sync = (e) => {
+      if (e.key === "products") {
+        setSellerProducts(
+          e.newValue ? JSON.parse(e.newValue) : []
+        );
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
   }, []);
 
   return (
@@ -157,23 +167,20 @@ export function ProductProvider({ children }) {
       value={{
         products,
 
-        /* ADMIN */
+        addProduct,
+        deleteProduct,
+
         approveProduct,
         rejectProduct,
         flagProduct,
         unflagProduct,
 
-        /* REVIEWS */
-        addReview,
-        editReview,
-        deleteReview,
+        addReview: () => {},
+        editReview: () => {},
+        deleteReview: () => {},
 
-        /* STOCK */
         reduceStock,
         restoreStockAfterCancel,
-
-        /* SELLER */
-        setSellerProducts,
       }}
     >
       {children}

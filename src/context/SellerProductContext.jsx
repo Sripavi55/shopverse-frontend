@@ -6,29 +6,28 @@ const SellerProductContext = createContext();
 export function SellerProductProvider({ children }) {
   const { user } = useAuth();
 
-  /* ================= LOAD FROM STORAGE ================= */
   const [products, setProducts] = useState(() => {
     const saved = localStorage.getItem("products");
     return saved ? JSON.parse(saved) : [];
   });
 
-  /* ================= SAVE TO STORAGE ================= */
   useEffect(() => {
     localStorage.setItem("products", JSON.stringify(products));
   }, [products]);
 
   /* ================= ADD PRODUCT ================= */
   const addSellerProduct = (product) => {
-  if (!user) return;
+    if (!user) return;
 
-  const productWithSeller = {
-    ...product,
-    sellerId: user.email, // ✅ FIXED
+    const newProduct = {
+      ...product,
+      id: product.id ?? Date.now(),   // 🔒 STABLE ID
+      sellerId: user.email,           // 🔒 OWNER
+    };
+
+    setProducts((prev) => [...prev, newProduct]);
   };
 
-  setProducts((prev) => [...prev, productWithSeller]);
-};
-``
   /* ================= DELETE PRODUCT ================= */
   const deleteSellerProduct = (id) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
@@ -38,14 +37,16 @@ export function SellerProductProvider({ children }) {
   const updateSellerProduct = (updatedProduct) => {
     setProducts((prev) =>
       prev.map((p) =>
-        p.id === updatedProduct.id ? updatedProduct : p
+        p.id === updatedProduct.id
+          ? { ...updatedProduct, sellerId: p.sellerId }
+          : p
       )
     );
   };
 
-  /* ================= SELLER VIEW ================= */
+  /* ================= SELLER VIEW (FILTER ONLY) ================= */
   const sellerProducts = user
-    ? products.filter((p) => p.sellerEmail === user.email)
+    ? products.filter((p) => p.sellerId === user.email)
     : [];
 
   /* ================= BUYER VIEW ================= */
@@ -57,8 +58,8 @@ export function SellerProductProvider({ children }) {
       const product = products.find(
         (p) => p.id === item.productId
       );
-      if (!product) return true;
-      return product.stock >= item.quantity;
+      if (!product) return false;
+      return product.stock >= Number(item.quantity || 1);
     });
   };
 
@@ -73,7 +74,7 @@ export function SellerProductProvider({ children }) {
 
         return {
           ...product,
-          stock: product.stock - orderedItem.quantity,
+          stock: product.stock - Number(orderedItem.quantity || 1),
         };
       })
     );
@@ -90,7 +91,7 @@ export function SellerProductProvider({ children }) {
 
         return {
           ...product,
-          stock: product.stock + cancelledItem.quantity,
+          stock: product.stock + Number(cancelledItem.quantity || 1),
         };
       })
     );
@@ -99,8 +100,8 @@ export function SellerProductProvider({ children }) {
   return (
     <SellerProductContext.Provider
       value={{
-        products: buyerProducts,     // 👈 buyer uses this
-        sellerProducts,              // 👈 seller dashboard uses this
+        products: buyerProducts,
+        sellerProducts,
         addSellerProduct,
         deleteSellerProduct,
         updateSellerProduct,

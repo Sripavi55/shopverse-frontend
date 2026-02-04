@@ -5,6 +5,7 @@ import App from "./App";
 
 /* ===== CONTEXT PROVIDERS ===== */
 import { AuthProvider } from "./context/AuthContext";
+import { UserProvider } from "./context/UserContext"; // ✅ ADD THIS
 import { CartProvider } from "./context/CartContext";
 import { SellerProductProvider } from "./context/SellerProductContext";
 import { ProductProvider } from "./context/ProductContext";
@@ -16,8 +17,7 @@ import "./index.css";
 import "./styles/global.css";
 
 /* ================= APP VERSION CONTROL ================= */
-/* 🔥 VERSION BUMP TO CLEAR OLD / HARDCODED DATA */
-const APP_VERSION = "1.0.1"; // updated from 1.0.0
+const APP_VERSION = "1.0.1";
 
 const storedVersion = localStorage.getItem("app_version");
 
@@ -33,17 +33,19 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <CartProvider>
-          <SellerProductProvider>
-            <ProductProvider>
-              <OrderProvider>
-                <WishlistProvider>
-                  <App />
-                </WishlistProvider>
-              </OrderProvider>
-            </ProductProvider>
-          </SellerProductProvider>
-        </CartProvider>
+        <UserProvider> {/* ✅ THIS IS THE FIX */}
+          <CartProvider>
+            <SellerProductProvider>
+              <ProductProvider>
+                <OrderProvider>
+                  <WishlistProvider>
+                    <App />
+                  </WishlistProvider>
+                </OrderProvider>
+              </ProductProvider>
+            </SellerProductProvider>
+          </CartProvider>
+        </UserProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>

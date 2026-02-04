@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import "./index.css";
 
-/* ================= ADMIN ================= */
 import AdminRoutes from "./routes/AdminRoutes";
 import AdminGuard from "./routes/AdminGuard";
 import AdminLayout from "./layouts/AdminLayout";
@@ -18,14 +17,12 @@ import Returns from "./pages/admin/Returns";
 import Refunds from "./pages/admin/Refunds";
 import Settings from "./pages/admin/Settings";
 
-/* ================= SELLER ================= */
 import SellerRoutes from "./routes/SellerRoutes";
 import SellerLayout from "./layouts/SellerLayout";
 import SellerDashboard from "./pages/seller/SellerDashboard";
 import SellerOrders from "./pages/seller/SellerOrders";
 import BecomeSeller from "./pages/seller/BecomeSeller";
 
-/* ================= BUYER ================= */
 import BuyerLayout from "./layouts/BuyerLayout";
 import Home from "./pages/buyer/Home";
 import ProductDetails from "./pages/buyer/ProductDetails";
@@ -35,20 +32,17 @@ import Cart from "./pages/buyer/Cart";
 import BuyerOrders from "./pages/buyer/Orders";
 import Wishlist from "./pages/buyer/Wishlist";
 
-/* ================= CHECKOUT ================= */
 import Checkout from "./pages/buyer/Checkout";
 import CheckoutAddress from "./pages/buyer/CheckoutAddress";
 import CheckoutSummary from "./pages/buyer/CheckoutSummary";
 import CheckoutPayment from "./pages/buyer/CheckoutPayment";
 import OrderSuccess from "./pages/buyer/OrderSuccess";
 
-/* ================= AUTH ================= */
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 
-/* ================= COMMON ================= */
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 import ProfilePage from "./components/common/ProfilePage";
@@ -58,7 +52,6 @@ export default function App() {
   return (
     <Routes>
 
-      {/* ================= ADMIN (PROTECTED) ================= */}
       <Route element={<AdminGuard />}>
         <Route element={<AdminRoutes />}>
           <Route path="/admin" element={<AdminLayout />}>
@@ -77,8 +70,6 @@ export default function App() {
           </Route>
         </Route>
       </Route>
-
-      {/* ================= SELLER ================= */}
       <Route element={<SellerRoutes />}>
         <Route element={<SellerLayout />}>
           <Route path="/seller/dashboard" element={<SellerDashboard />} />
@@ -86,7 +77,6 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* ================= BUYER ================= */}
       <Route element={<BuyerLayout />}>
         <Route index element={<Home />} />
         <Route path="product/:id" element={<ProductDetails />} />
@@ -106,14 +96,12 @@ export default function App() {
         <Route path="order-success" element={<OrderSuccess />} />
       </Route>
 
-      {/* ================= AUTH ================= */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/profile" element={<ProfilePage />} />
 
-      {/* ================= COMMON ================= */}
       <Route path="/become-seller" element={<BecomeSeller />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/unauthorized" element={<Unauthorized />} />
